@@ -16,7 +16,7 @@ jobs:
 
     steps:
 
-      # Step 1 - Download source code
+      # Step 1 - Checkout source code
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
@@ -50,7 +50,7 @@ jobs:
       - name: Check NPM Version
         run: npm -v
 
-      # Step 9 - Install Angular dependencies
+      # Step 9 - Install dependencies
       - name: Install Angular Dependencies
         working-directory: ./angular-cicd-demo
         run: npm ci
@@ -60,12 +60,21 @@ jobs:
         working-directory: ./angular-cicd-demo
         run: test -d node_modules
 
-      # Step 11 - Build Angular application
+      # Step 11 - Production build
       - name: Build Angular Application
         working-directory: ./angular-cicd-demo
         run: npm run build -- --configuration production
 
-      # Step 12 - Verify build output
+      # Step 12 - Check build output
       - name: Check Build Output
         working-directory: ./angular-cicd-demo
         run: ls -R dist/
+
+      # Step 13 - Upload artifact
+      - name: Upload Angular Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: angular-build
+          path: angular-cicd-demo/dist/
+          retention-days: 7
+          if-no-files-found: error
