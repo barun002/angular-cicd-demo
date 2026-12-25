@@ -11,66 +11,58 @@ permissions:
   contents: read
 
 jobs:
+
+  # ==================================
+  # JOB 1 - CONTINUOUS INTEGRATION
+  # ==================================
+
   build:
     runs-on: ubuntu-latest
 
     steps:
 
-      # Step 1 - Checkout source code
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
-      # Step 2 - Check operating system
       - name: Check Operating System
         run: cat /etc/os-release
 
-      # Step 3 - Check current directory
       - name: Check Current Directory
         run: pwd
 
-      # Step 4 - Check repository files
       - name: Check Repository Files
         run: ls -la
 
-      # Step 5 - Check Angular source code
       - name: Check Angular Source Code
         run: ls -la angular-cicd-demo/src
 
-      # Step 6 - Setup Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.14.0'
 
-      # Step 7 - Check Node.js version
       - name: Check Node Version
         run: node -v
 
-      # Step 8 - Check npm version
       - name: Check NPM Version
         run: npm -v
 
-      # Step 9 - Install dependencies
       - name: Install Angular Dependencies
         working-directory: ./angular-cicd-demo
         run: npm ci
 
-      # Step 10 - Verify dependencies
       - name: Verify Node Modules
         working-directory: ./angular-cicd-demo
         run: test -d node_modules
 
-      # Step 11 - Production build
       - name: Build Angular Application
         working-directory: ./angular-cicd-demo
         run: npm run build -- --configuration production
 
-      # Step 12 - Check build output
       - name: Check Build Output
         working-directory: ./angular-cicd-demo
         run: ls -R dist/
 
-      # Step 13 - Upload artifact
       - name: Upload Angular Build Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -78,3 +70,62 @@ jobs:
           path: angular-cicd-demo/dist/
           retention-days: 7
           if-no-files-found: error
+
+  # ==================================
+  # JOB 2 - DEPLOYMENT TESTING
+  # ==================================
+
+  deploy:
+    needs: build
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Check Deployment Machine
+        run: |
+          hostname
+          pwd
+          docker --version
+
+      - name: Download Angular Artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: angular-build
+          path: ./deployment
+
+      - name: Check Downloaded Files
+        run: ls -R deployment/
+
+      - name: Verify Angular Index File
+        run: |
+          test -f deployment/angular-cicd-demo/browser/index.html
+
+      - name: Start Nginx Container
+        run: |
+          docker run -d \
+            --name angular-app \
+            -p 127.0.0.1:8080:80 \
+            -v "$PWD/deployment/angular-cicd-demo/browser:/usr/share/nginx/html:ro" \
+            nginx:alpine
+
+      - name: Check Running Containers
+        run: docker ps
+
+      - name: Test Angular Application
+        run: |
+          curl --retry 10 \
+            --retry-connrefused \
+            --retry-delay 2 \
+            -fsS http://localhost:8080 \
+            -o response.html
+
+          cat response.html
+
+          grep -q '<app-root' response.html
+
+          echo "Angular deployment test successful"
+
+      - name: Check Nginx Logs
+        if: always()
+        run: docker logs angular-app
