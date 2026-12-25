@@ -7,22 +7,65 @@ on:
 
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
+
+      # Step 1 - Download source code
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
+      # Step 2 - Check operating system
       - name: Check Operating System
         run: cat /etc/os-release
 
+      # Step 3 - Check current directory
       - name: Check Current Directory
         run: pwd
 
+      # Step 4 - Check repository files
       - name: Check Repository Files
         run: ls -la
 
+      # Step 5 - Check Angular source code
       - name: Check Angular Source Code
         run: ls -la angular-cicd-demo/src
+
+      # Step 6 - Setup Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.14.0'
+
+      # Step 7 - Check Node.js version
+      - name: Check Node Version
+        run: node -v
+
+      # Step 8 - Check npm version
+      - name: Check NPM Version
+        run: npm -v
+
+      # Step 9 - Install Angular dependencies
+      - name: Install Angular Dependencies
+        working-directory: ./angular-cicd-demo
+        run: npm ci
+
+      # Step 10 - Verify dependencies
+      - name: Verify Node Modules
+        working-directory: ./angular-cicd-demo
+        run: test -d node_modules
+
+      # Step 11 - Build Angular application
+      - name: Build Angular Application
+        working-directory: ./angular-cicd-demo
+        run: npm run build -- --configuration production
+
+      # Step 12 - Verify build output
+      - name: Check Build Output
+        working-directory: ./angular-cicd-demo
+        run: ls -R dist/
