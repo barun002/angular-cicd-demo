@@ -1,0 +1,28 @@
+name: Angular CI-CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Check Operating System
+        run: cat /etc/os-release
+
+      - name: Check Current Directory
+        run: pwd
+
+      - name: Check Repository Files
+        run: ls -la
+
+      - name: Check Angular Source Code
+        run: ls -la angular-cicd-demo/src
