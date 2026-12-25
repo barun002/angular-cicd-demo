@@ -49,3 +49,54 @@ jobs:
         run: |
           docker push "$IMAGE_NAME:${{ github.sha }}"
           docker push "$IMAGE_NAME:latest"
+
+  docker-deploy:
+
+    needs: docker-build
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+
+      - name: Login to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+      - name: Pull Docker Image
+        run: docker pull "$IMAGE_NAME:${{ github.sha }}"
+
+      - name: Run Docker Container
+        run: |
+          docker run -d \
+            --name angular-app \
+            -p 127.0.0.1:8080:80 \
+            "$IMAGE_NAME:${{ github.sha }}"
+
+      - name: Check Running Containers
+        run: docker ps
+
+      - name: Test Angular Application
+        run: |
+          curl --retry 10 \
+            --retry-connrefused \
+            --retry-delay 2 \
+            -fsS http://localhost:8080 \
+            -o response.html
+
+          cat response.html
+
+          grep -q '<app-root' response.html
+
+          echo "Application running successfully"
+
+      - name: Check Container Logs
+        if: always()
+        run: docker logs angular-app
