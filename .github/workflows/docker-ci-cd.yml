@@ -85,18 +85,28 @@ jobs:
 
       - name: Test Angular Application
         run: |
-          curl --retry 10 \
-            --retry-connrefused \
-            --retry-delay 2 \
-            -fsS http://localhost:8080 \
-            -o response.html
+          for i in {1..15}; do
 
-          cat response.html
+            echo "Checking application - Attempt $i"
 
-          grep -q '<app-root' response.html
+            if curl -fsS --max-time 5 \
+              http://127.0.0.1:8080/ \
+              -o response.html; then
 
-          echo "Application running successfully"
+              cat response.html
 
-      - name: Check Container Logs
-        if: always()
-        run: docker logs angular-app
+              if grep -q '<app-root' response.html; then
+                echo "Application running successfully"
+                exit 0
+              fi
+
+            fi
+
+            sleep 2
+
+          done
+
+          echo "Application health check failed"
+          docker ps -a
+          docker logs angular-app
+          exit 1
